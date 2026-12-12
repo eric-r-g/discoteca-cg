@@ -148,6 +148,15 @@ void set_pixel(int x, int y, uint8_t r, uint8_t g, uint8_t b, uint8_t a = 255){
     pixels[idx + 3] = a;
 }
 
+// renderiza o novo frame
+void App::renderFrame(){
+    init_texture();
+    for(int i = 0; i < tex_h; i++)
+        for(int j = 0; j < tex_w; j++)
+            set_pixel(i, j, 255, 0, 0);
+    upload_texture();
+}
+
 
 void App::run(){
     bool done = false;
@@ -190,12 +199,10 @@ void App::run(){
 
             ImGui::End();
 
-            // espaço para setar os pixels
-            init_texture();
-            for(int i = 0; i < 50; i++)
-                for(int j = 0; j < 50; j++)
-                    set_pixel(i, j, 255, 0, 0);
-            upload_texture();
+            if(sceneDirty_){
+                renderFrame();
+                sceneDirty_ = false;
+            }
 
             // fixa o tamanho da janela, está meio esquisito porém
             ImGui::SetNextWindowSizeConstraints({tex_w, tex_h}, {tex_w, tex_h});

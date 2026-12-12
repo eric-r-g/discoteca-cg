@@ -16,10 +16,10 @@
 
 #pragma once
 
-#include "core/Camera.h"
-#include "core/Renderer.h"
-#include "scene/DiscoScene.h"
-#include "scene/Scene.h"
+// #include "core/Camera.h"
+// #include "core/Renderer.h"
+// #include "scene/DiscoScene.h"
+// #include "scene/Scene.h"
 #include <cstdint>
 #include <cfloat>
 #include <stdio.h>
@@ -41,8 +41,8 @@
 // TODO: Ajeitar para verificar aqui o que é realmente necessário
 class App{
     public:
-        App(int windowWidth = 1200, int windowHeight = 720);
-        ~App();
+        App();
+        //~App();
 
         bool init();
         void run();
@@ -50,7 +50,7 @@ class App{
 
     private:
         void processEvents();
-        void renderFrameIfDirty();
+        void renderFrame();
         void uploadFramebufferToTexture();
 
         void drawUI();
@@ -66,15 +66,17 @@ class App{
         bool running_ = false;
         bool sceneDirty_ = true; //re-renderiza somente quando algum parametro muda
 
-        SDL_Window* window_ = nullptr;
-        void* glContext_ = nullptr;
         uint32_t viewportTextureId_ = 0;
 
-        Scene scene_;
-        Camera camera_;
-        Renderer renderer_;
-        RenderSettings renderSettings_;
-        HitRecord lastPick_;
+        // Scene scene_;
+        // Camera camera_;
+        // Renderer renderer_;
+        // RenderSettings renderSettings_;
+        // HitRecord lastPick_;
+        ImVec4 clear_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
+        SDL_Window* window;
+        ImGuiIO* io;
+        SDL_GLContext gl_context;
 
     private:
         
