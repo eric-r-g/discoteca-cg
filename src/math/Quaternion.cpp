@@ -1,4 +1,4 @@
-#include "math/Quaternion.h"
+#include "Quaternion.h"
 
 Quaternion Quaternion::fromAxisAngle(const Vec3& eixo, double radianos) {
     Vec3 u = eixo.normalized();

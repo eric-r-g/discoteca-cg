@@ -1,7 +1,7 @@
 #pragma once
 
-#include "core/Camera.h"
-#include "scene/Scene.h"
+#include "Camera.h"
+#include "../scene/Scene.h"
 #include <cstdint>
 #include <vector>
 

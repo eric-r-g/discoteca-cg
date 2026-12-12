@@ -1,7 +1,7 @@
 #pragma once
 
-#include "math/Ray.h"
-#include "math/Vec3.h"
+#include "../math/Ray.h"
+#include "../math/Vec3.h"
 
 enum class ProjectionType {
     Perspective,

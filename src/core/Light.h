@@ -1,6 +1,6 @@
 #pragma once
 
-#include "math/Vec3.h"
+#include "../math/Vec3.h"
 #include <string>
 
 enum class LightType {

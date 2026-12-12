@@ -1,4 +1,4 @@
-#include "objects/Sphere.h"
+#include "Sphere.h"
 #include <algorithm>
 #include <utility>
 

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "objects/Object.h"
+#include "Object.h"
 
 //cilindro canônico ao longo do eixo Y no espaço local: y em [0, height], raio = radius
 class Cylinder : public Object {

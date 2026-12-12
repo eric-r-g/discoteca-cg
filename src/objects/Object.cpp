@@ -1,4 +1,4 @@
-#include "objects/Object.h"
+#include "Object.h"
 #include <algorithm>
 #include <utility>
 

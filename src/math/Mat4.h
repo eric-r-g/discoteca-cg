@@ -1,7 +1,7 @@
 #pragma once
 
-#include "math/Quaternion.h"
-#include "math/Vec3.h"
+#include "Quaternion.h"
+#include "Vec3.h"
 #include <array>
 
 //matriz 4x4 row-major com vetores coluna (M * v)

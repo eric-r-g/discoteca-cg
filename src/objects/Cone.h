@@ -1,6 +1,6 @@
 #pragma once
 
-#include "objects/Object.h"
+#include "Object.h"
 
 //cone canônico ao longo do eixo Y no espaço local: base em y = 0 (raio = radius), vértice em y = height
 class Cone : public Object {

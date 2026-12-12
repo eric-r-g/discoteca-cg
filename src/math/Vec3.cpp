@@ -1,4 +1,4 @@
-#include "math/Vec3.h"
+#include "Vec3.h"
 #include <algorithm>
 
 using namespace std;
@@ -92,9 +92,9 @@ Vec3 Vec3::reflect(const Vec3& incidente, const Vec3& normal) {
 
 Vec3 Vec3::clamp(const Vec3& v, double minVal, double maxVal) {
     return Vec3(
-        clamp(v.x, minVal, maxVal),
-        clamp(v.y, minVal, maxVal),
-        clamp(v.z, minVal, maxVal)
+        std::clamp(v.x, minVal, maxVal),
+        std::clamp(v.y, minVal, maxVal),
+        std::clamp(v.z, minVal, maxVal)
     );
 }
 

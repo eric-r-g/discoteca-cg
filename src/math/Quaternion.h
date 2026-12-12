@@ -1,6 +1,6 @@
 #pragma once
 
-#include "math/Vec3.h"
+#include "Vec3.h"
 
 //quatérnio unitário -> rotação em torno de eixo arbitrário
 struct Quaternion {

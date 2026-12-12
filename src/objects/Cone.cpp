@@ -1,4 +1,4 @@
-#include "objects/Cone.h"
+#include "Cone.h"
 #include <cmath>
 #include <utility>
 

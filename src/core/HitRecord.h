@@ -1,7 +1,7 @@
 #pragma once
 
-#include "core/Material.h"
-#include "math/Ray.h"
+#include "Material.h"
+#include "../math/Ray.h"
 #include <limits>
 #include <memory>
 

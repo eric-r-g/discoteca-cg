@@ -1,9 +1,9 @@
 #pragma once
 
-#include "core/HitRecord.h"
-#include "core/Material.h"
-#include "math/Mat4.h"
-#include "math/Ray.h"
+#include "../core/HitRecord.h"
+#include "../core/Material.h"
+#include "../math/Mat4.h"
+#include "../math/Ray.h"
 #include <memory>
 #include <string>
 

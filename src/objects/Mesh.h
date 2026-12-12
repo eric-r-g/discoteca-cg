@@ -1,6 +1,6 @@
 #pragma once
 
-#include "objects/Object.h"
+#include "Object.h"
 #include <vector>
 
 struct Triangle {

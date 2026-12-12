@@ -1,7 +1,7 @@
 #pragma once
 
-#include "core/Light.h"
-#include "objects/Object.h"
+#include "../core/Light.h"
+#include "../objects/Object.h"
 #include <memory>
 #include <vector>
 

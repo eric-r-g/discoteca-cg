@@ -1,7 +1,7 @@
 #pragma once
 
-#include "core/Camera.h"
-#include "scene/Scene.h"
+#include "../core/Camera.h"
+#include "../scene/Scene.h"
 
 //presets para demonstrar requisitos de projecaoo e pontos de fuga
 enum class CameraPreset {

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "objects/Object.h"
+#include "Object.h"
 
 //esfera canônica centrada na origem no espaço local
 class Sphere : public Object {

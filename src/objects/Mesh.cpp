@@ -7,7 +7,7 @@ assim, ao transladar para (x, 1.0, z), o objeto fica
 apoiado diretamente sobre o chão em Y = 1
 */
 
-#include "objects/Mesh.h"
+#include "Mesh.h"
 #include <utility>
 
 Mesh::Mesh(std::string name, std::shared_ptr<Material> material)

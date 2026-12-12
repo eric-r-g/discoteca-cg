@@ -1,7 +1,7 @@
 #pragma once
 
-#include "core/Texture.h"
-#include "math/Vec3.h"
+#include "Texture.h"
+#include "../math/Vec3.h"
 #include <memory>
 #include <string>
 
