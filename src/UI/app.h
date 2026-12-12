@@ -14,6 +14,13 @@
 #include "../../deps/include/imgui_impl_sdl2.h"
 #include "../../deps/include/imgui_impl_opengl3.h"
 
+#pragma once
+
+#include "core/Camera.h"
+#include "core/Renderer.h"
+#include "scene/DiscoScene.h"
+#include "scene/Scene.h"
+#include <cstdint>
 #include <cfloat>
 #include <stdio.h>
 #include <SDL2/SDL.h>
@@ -34,15 +41,40 @@
 // TODO: Ajeitar para verificar aqui o que é realmente necessário
 class App{
     public:
-        App();
-        void run();
+        App(int windowWidth = 1200, int windowHeight = 720);
+        ~App();
 
-    protected:
-        ImVec4 clear_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
-        SDL_Window* window;
-        ImGuiIO* io;
-        SDL_GLContext gl_context;
-        std::vector <bool> alive;
+        bool init();
+        void run();
+        void shutdown();
+
+    private:
+        void processEvents();
+        void renderFrameIfDirty();
+        void uploadFramebufferToTexture();
+
+        void drawUI();
+        void drawViewportPanel(); //exibe a imagem renderizada + trata clique do Pick
+        void drawCameraPanel(); //eye, at, up, d, xmin/xmax/ymin/ymax, zoom, projecoes, presets
+        void drawLightsPanel(); //liga/desliga e edita Pontual, Spot, Direcional, Ambiente
+        void drawPickInspectorPanel(); //mostra objeto clicado e permite aplicar transformações
+
+        void handleViewportClick(int pixelX, int pixelY);
+
+        int windowWidth_ = 1200;
+        int windowHeight_ = 720;
+        bool running_ = false;
+        bool sceneDirty_ = true; //re-renderiza somente quando algum parametro muda
+
+        SDL_Window* window_ = nullptr;
+        void* glContext_ = nullptr;
+        uint32_t viewportTextureId_ = 0;
+
+        Scene scene_;
+        Camera camera_;
+        Renderer renderer_;
+        RenderSettings renderSettings_;
+        HitRecord lastPick_;
 
     private:
         

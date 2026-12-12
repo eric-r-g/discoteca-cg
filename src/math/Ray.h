@@ -1,13 +1,16 @@
-// src/math/Ray.h
 #pragma once
-#include "Vec3.h"
+
+#include "math/Vec3.h"
 
 struct Ray {
-    Vec3 origin;
-    Vec3 dir;
+    Point3 origem;
+    Vec3 direcao;
 
-    Ray() = default;
-    Ray(const Vec3& o, const Vec3& d) : origin(o), dir(d) {}
+    constexpr Ray() = default;
+    constexpr Ray(const Point3& origem_, const Vec3& direcao_)
+        : origem(origem_), direcao(direcao_) {}
 
-    Vec3 at(double t) const { return origin + dir * t; }
+    Point3 at(double t) const {
+        return origem + direcao * t;
+    }
 };

@@ -1,41 +1,34 @@
-// src/scene/Scene.h
 #pragma once
-#include "../objects/Object.h"
-#include <limits>
+
+#include "core/Light.h"
+#include "objects/Object.h"
 #include <memory>
 #include <vector>
 
 class Scene {
 public:
-    std::vector<std::unique_ptr<Object>> objects;
+    Scene() = default;
 
-    void add(std::unique_ptr<Object> obj) {
-        objects.push_back(std::move(obj));
-    }
+    void addObject(std::shared_ptr<Object> object);
+    void addLight(const Light& light);
+    void clear();
 
-    bool intersect(const Ray& ray, double tMin, double tMax, HitRecord& outRec, bool shadowMode = false) const {
-        bool hitAnything = false;
-        double closest = tMax;
-        HitRecord temp;
+    bool intersect(const Ray& ray, double tMin, double tMax, HitRecord& closestHit) const;
+    bool isOccluded(const Ray& shadowRay, double maxDistance) const;
 
-        for (const auto& obj : objects) {
-            if (shadowMode && !obj->castsShadow) continue;
-            if (obj->intersect(ray, tMin, closest, temp)) {
-                hitAnything = true;
-                closest = temp.t;
-                outRec = temp;
-                if (shadowMode) return true; // para sombra, qualquer obstáculo já bloqueia
-            }
-        }
-        return hitAnything;
-    }
+    bool validateFirstOctant(Point3* outMinCorner = nullptr) const;
 
-    // Função de Pick: retorna o objeto clicado (ou nullptr se clicar no fundo)
-    const Object* pick(const Ray& ray) const {
-        HitRecord rec;
-        if (intersect(ray, 1e-4, std::numeric_limits<double>::infinity(), rec)) {
-            return rec.object;
-        }
-        return nullptr;
-    }
+    const std::vector<std::shared_ptr<Object>>& getObjects() const { return objects_; }
+    std::vector<std::shared_ptr<Object>>& getObjects() { return objects_; }
+
+    const std::vector<Light>& getLights() const { return lights_; }
+    std::vector<Light>& getLights() { return lights_; }
+
+    const Color& getBackgroundColor() const { return backgroundColor_; }
+    void setBackgroundColor(const Color& color) { backgroundColor_ = color; }
+
+private:
+    std::vector<std::shared_ptr<Object>> objects_;
+    std::vector<Light> lights_;
+    Color backgroundColor_{0.03, 0.02, 0.06};
 };
