@@ -1,7 +1,6 @@
 #include "app.h"
 
 App::App(){
-    
     // Setup SDL
 #ifdef _WIN32
     ::SetProcessDPIAware();
@@ -111,34 +110,44 @@ App::App(){
     //IM_ASSERT(font != nullptr);
 }
 
-void App::draw_circle_with_label(const char* label, float x, float y, float radius, ImU32 circle_color, ImU32 text_color){
-    ImDrawList* drawlist = ImGui::GetWindowDrawList();
-    ImVec2 p = ImGui::GetCursorScreenPos();
+// grade final com os pixels
+const int tex_w = 500;
+const int tex_h = 500;
+std::vector<uint8_t> pixels(tex_w * tex_h * 4, 255);
 
-    ImVec2 win_pos = ImGui::GetWindowPos();
-    ImVec2 center = ImVec2(win_pos.x + x, win_pos.y + y);
+GLuint tex_id = 0;
 
-    drawlist -> AddCircleFilled(center, radius, circle_color);
+// configurações da janela
+void init_texture() {
+    // inicia a textura e define como a atual modificada
+    glGenTextures(1, &tex_id);        
+    glBindTexture(GL_TEXTURE_2D, tex_id);
+    
+    // define como ela lida quando sai dos limites
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
-    ImVec2 text_size = ImGui::CalcTextSize(label);
-    ImVec2 text_pos = ImVec2(center.x - text_size.x * 0.5f, center.y - text_size.y * 0.5f);
-
-    drawlist -> AddText(text_pos, text_color, label);
+    // aloca e envia os dados
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, tex_w, tex_h, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
 }
 
-int App::get_next(int atual, int k, int n, std::vector <bool>& vivo){
-    while(true){
-        if(vivo[atual]){
-            if(k == 0) return atual;
-            k--;
-        }
-        atual++;
-        if(atual > n)
-            atual = 1;
-    }
-
-    return atual;
+// sempre que ouver uma mudança, é necessário atualizar a textura
+void upload_texture() {
+    glBindTexture(GL_TEXTURE_2D, tex_id);
+    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, tex_w, tex_h, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
 }
+
+// TODO: talvez mudar esse sistema de coordenadas para um considerando o pixel central
+void set_pixel(int x, int y, uint8_t r, uint8_t g, uint8_t b, uint8_t a = 255){
+    if(x < 0 || x >= tex_w || y < 0 || y >= tex_h) return; // talvez erro?
+
+    int idx= (x + y * tex_w) * 4;
+    pixels[idx] = r;
+    pixels[idx + 1] = g;
+    pixels[idx + 2] = b;
+    pixels[idx + 3] = a;
+}
+
 
 void App::run(){
     bool done = false;
@@ -172,21 +181,26 @@ void App::run(){
 
         {
             ImGui::BeginMainMenuBar();
-            if(ImGui::Button("Fechar")){
+            if(ImGui::Button("Close")){
                 done = true;
             }
             ImGui::EndMainMenuBar();
-
-            ImGui::SetNextWindowSize({800, 800}, ImGuiCond_FirstUseEver);
-            ImGui::Begin("Configurações");
-
+            ImGui::SetNextWindowSize({400, 400}, ImGuiCond_FirstUseEver);
+            ImGui::Begin("Config");
 
             ImGui::End();
 
-            // fixe the size of janela
-            ImGui::SetNextWindowSizeConstraints({500, 500}, {500, 500});
-            ImGui::Begin("Janela");
+            // espaço para setar os pixels
+            init_texture();
+            for(int i = 0; i < 50; i++)
+                for(int j = 0; j < 50; j++)
+                    set_pixel(i, j, 255, 0, 0);
+            upload_texture();
 
+            // fixa o tamanho da janela, está meio esquisito porém
+            ImGui::SetNextWindowSizeConstraints({tex_w, tex_h}, {tex_w, tex_h});
+            ImGui::Begin("Window");
+            ImGui::Image((ImTextureID)(intptr_t)tex_id, ImVec2((float)tex_w, (float)tex_h));
             ImGui::End();
         }
 
