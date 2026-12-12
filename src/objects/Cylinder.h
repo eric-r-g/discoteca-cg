@@ -2,8 +2,6 @@
 
 #include "objects/Object.h"
 
-namespace cg {
-
 //cilindro canônico ao longo do eixo Y no espaço local: y em [0, height], raio = radius
 class Cylinder : public Object {
 public:
@@ -24,5 +22,3 @@ private:
     bool hasBottomCap_ = true;
     bool hasTopCap_ = true;
 };
-
-} // namespace cg
