@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../core/Camera.h"
+#include "../core/Texture.h"
 #include "../scene/Scene.h"
 
 //presets para demonstrar requisitos de projecaoo e pontos de fuga
