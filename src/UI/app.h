@@ -16,10 +16,10 @@
 
 #pragma once
 
-// #include "core/Camera.h"
-// #include "core/Renderer.h"
-// #include "scene/DiscoScene.h"
-// #include "scene/Scene.h"
+#include "../core/Camera.h"
+#include "../core/Renderer.h"
+#include "../scene/DiscoScene.h"
+#include "../scene/Scene.h"
 #include <cstdint>
 #include <cfloat>
 #include <stdio.h>
@@ -69,10 +69,10 @@ class App{
         uint32_t viewportTextureId_ = 0;
 
         // Scene scene_;
-        // Camera camera_;
-        // Renderer renderer_;
+        Camera camera_;
+        Renderer renderer_;
         // RenderSettings renderSettings_;
-        // HitRecord lastPick_;
+        HitRecord lastPick_;
         ImVec4 clear_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
         SDL_Window* window;
         ImGuiIO* io;
