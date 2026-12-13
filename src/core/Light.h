@@ -16,15 +16,15 @@ struct Light {
     Color intensity{1.0, 1.0, 1.0};
     bool enabled = true;
 
-    Point3 position{0.0, 0.0, 0.0};  //point e Spot
-    Vec3 direction{0.0, -1.0, 0.0};  //spot e Directional (unitário, sentido da luz)
+    Point3 position{0.0, 0.0, 0.0};  // Point e Spot
+    Vec3   direction{0.0, -1.0, 0.0}; // Spot e Directional (unitário, sentido da luz)
 
-    //exclusivo de Spot
+    // Exclusivo de Spot
     double innerAngleDeg = 18.0;
     double outerAngleDeg = 30.0;
     double spotExponent  = 1.0;
 
-    //atenuação de distância (Point e Spot): 1 / (c + l*d + q*d^2)
+    // Atenuação de distância (Point e Spot): 1 / (c + l*d + q*d^2)
     double attConstant  = 1.0;
     double attLinear    = 0.0;
     double attQuadratic = 0.0;
