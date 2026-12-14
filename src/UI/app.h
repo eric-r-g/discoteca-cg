@@ -68,10 +68,10 @@ class App{
 
         uint32_t viewportTextureId_ = 0;
 
-        // Scene scene_;
+        Scene scene_;
         Camera camera_;
         Renderer renderer_;
-        // RenderSettings renderSettings_;
+        RenderSettings renderSettings_;
         HitRecord lastPick_;
         ImVec4 clear_color = ImVec4(0.45f, 0.55f, 0.60f, 1.00f);
         SDL_Window* window;

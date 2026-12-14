@@ -1,40 +1,24 @@
 #include "app.h"
 
-App::App(){
-    // Setup SDL
-#ifdef _WIN32
-    ::SetProcessDPIAware();
-#endif
-    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER | SDL_INIT_GAMECONTROLLER) != 0)
-    {
-        printf("Error: %s\n", SDL_GetError());
-        //return 1; // TODO tratamento de erro
+// =============================================================================
+// Ciclo de vida
+// =============================================================================
+App::App() : window(nullptr), io(nullptr), gl_context(nullptr) {
+}
+
+bool App::init() {
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER | SDL_INIT_GAMECONTROLLER) != 0) {
+        std::cerr << "SDL_Init falhou: " << SDL_GetError() << "\n";
+        return false;
     }
 
-    // Decide GL+GLSL versions
 #if defined(IMGUI_IMPL_OPENGL_ES2)
-    // GL ES 2.0 + GLSL 100 (WebGL 1.0)
     const char* glsl_version = "#version 100";
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, 0);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
-#elif defined(IMGUI_IMPL_OPENGL_ES3)
-    // GL ES 3.0 + GLSL 300 es (WebGL 2.0)
-    const char* glsl_version = "#version 300 es";
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, 0);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
-#elif defined(__APPLE__)
-    // GL 3.2 Core + GLSL 150
-    const char* glsl_version = "#version 150";
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG); // Always required on Mac
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 2);
 #else
-    // GL 3.0 + GLSL 130
     const char* glsl_version = "#version 130";
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, 0);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
@@ -42,190 +26,488 @@ App::App(){
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
 #endif
 
-    // From 2.0.18: Enable native IME.
-#ifdef SDL_HINT_IME_SHOW_UI
-    SDL_SetHint(SDL_HINT_IME_SHOW_UI, "1");
-#endif
-
-    // Create window with graphics context
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
     SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
-    float main_scale = ImGui_ImplSDL2_GetContentScaleForDisplay(0);
-    SDL_WindowFlags window_flags = (SDL_WindowFlags)(SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN_DESKTOP | SDL_WINDOW_BORDERLESS | SDL_WINDOW_ALLOW_HIGHDPI);
-    window = SDL_CreateWindow("Discoteca CG", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, (int)(1280 * main_scale), (int)(800 * main_scale), window_flags);
-    if (window == nullptr)
-    {
-        printf("Error: SDL_CreateWindow(): %s\n", SDL_GetError());
-        //return 1; // TODO tratamento de erro
+
+    window = SDL_CreateWindow("Disco Scene",
+                              SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+                              windowWidth_, windowHeight_,
+                              SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
+    if (!window) {
+        std::cerr << "SDL_CreateWindow falhou: " << SDL_GetError() << "\n";
+        return false;
     }
 
     gl_context = SDL_GL_CreateContext(window);
-    if (gl_context == nullptr)
-    {
-        printf("Error: SDL_GL_CreateContext(): %s\n", SDL_GetError());
-        //return 1; // TODO tratamento de erro
+    if (!gl_context) {
+        std::cerr << "SDL_GL_CreateContext falhou: " << SDL_GetError() << "\n";
+        return false;
     }
-
     SDL_GL_MakeCurrent(window, gl_context);
-    SDL_GL_SetSwapInterval(1); // Enable vsync
+    SDL_GL_SetSwapInterval(1); // vsync
 
-    // Setup Dear ImGui context
+    // --- ImGui ---
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
-    this -> io = &ImGui::GetIO(); (void)io;
-    this -> io -> ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;     // Enable Keyboard Controls
-    this -> io -> ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;      // Enable Gamepad Controls
-
-    // Setup Dear ImGui style
+    io = &ImGui::GetIO();
+    io->ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     ImGui::StyleColorsDark();
-    //ImGui::StyleColorsLight();
 
-    // Setup scaling
-    ImGuiStyle& style = ImGui::GetStyle();
-    style.ScaleAllSizes(main_scale);        // Bake a fixed style scale. (until we have a solution for dynamic style scaling, changing this requires resetting Style + calling this again)
-    style.FontScaleDpi = main_scale;        // Set initial font scale. (in docking branch: using io.ConfigDpiScaleFonts=true automatically overrides this for every window depending on the current monitor)
-
-    // Setup Platform/Renderer backends
     ImGui_ImplSDL2_InitForOpenGL(window, gl_context);
     ImGui_ImplOpenGL3_Init(glsl_version);
 
-    // Load Fonts
-    // - If fonts are not explicitly loaded, Dear ImGui will select an embedded font: either AddFontDefaultVector() or AddFontDefaultBitmap().
-    //   This selection is based on (style.FontSizeBase * style.FontScaleMain * style.FontScaleDpi) reaching a small threshold.
-    // - You can load multiple fonts and use ImGui::PushFont()/PopFont() to select them.
-    // - If a file cannot be loaded, AddFont functions will return a nullptr. Please handle those errors in your code (e.g. use an assertion, display an error and quit).
-    // - Read 'docs/FONTS.md' for more instructions and details.
-    // - Use '#define IMGUI_ENABLE_FREETYPE' in your imconfig file to use FreeType for higher quality font rendering.
-    // - Remember that in C/C++ if you want to include a backslash \ in a string literal you need to write a double backslash \\ !
-    // - Our Emscripten build process allows embedding fonts to be accessible at runtime from the "fonts/" folder. See Makefile.emscripten for details.
-    //style.FontSizeBase = 20.0f;
-    //io.Fonts->AddFontDefaultVector();
-    //io.Fonts->AddFontDefaultBitmap();
-    //io.Fonts->AddFontFromFileTTF("c:\\Windows\\Fonts\\segoeui.ttf");
-    //io.Fonts->AddFontFromFileTTF("../../misc/fonts/DroidSans.ttf");
-    //io.Fonts->AddFontFromFileTTF("../../misc/fonts/Roboto-Medium.ttf");
-    //io.Fonts->AddFontFromFileTTF("../../misc/fonts/Cousine-Regular.ttf");
-    //ImFont* font = io.Fonts->AddFontFromFileTTF("c:\\Windows\\Fonts\\ArialUni.ttf");
-    //IM_ASSERT(font != nullptr);
+    // --- Textura do viewport ---
+    GLuint tex = 0;
+    glGenTextures(1, &tex);
+    viewportTextureId_ = static_cast<uint32_t>(tex);
+    glBindTexture(GL_TEXTURE_2D, tex);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glBindTexture(GL_TEXTURE_2D, 0);
+
+    // --- Cena ---
+    DiscoSceneBuilder::build(scene_, "assets/textures/pista_danca.png");
+    DiscoSceneBuilder::applyCameraPreset(camera_, CameraPreset::Overview);
+
+    // --- Renderer ---
+    renderSettings_.width  = 600;
+    renderSettings_.height = 600;
+    renderer_.resize(renderSettings_.width, renderSettings_.height);
+
+    sceneDirty_ = true;
+    running_    = true;
+    return true;
 }
 
-// grade final com os pixels
-const int tex_w = 500;
-const int tex_h = 500;
-std::vector<uint8_t> pixels(tex_w * tex_h * 4, 255);
-
-GLuint tex_id = 0;
-
-// configurações da janela
-void init_texture() {
-    // inicia a textura e define como a atual modificada
-    glGenTextures(1, &tex_id);        
-    glBindTexture(GL_TEXTURE_2D, tex_id);
+void App::run() {
+    std::cout << "teste 1" << std::endl;
     
-    // define como ela lida quando sai dos limites
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    while (running_) {
+        processEvents();
 
-    // aloca e envia os dados
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, tex_w, tex_h, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
-}
-
-// sempre que ouver uma mudança, é necessário atualizar a textura
-void upload_texture() {
-    glBindTexture(GL_TEXTURE_2D, tex_id);
-    glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, tex_w, tex_h, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
-}
-
-// TODO: talvez mudar esse sistema de coordenadas para um considerando o pixel central
-void set_pixel(int x, int y, uint8_t r, uint8_t g, uint8_t b, uint8_t a = 255){
-    if(x < 0 || x >= tex_w || y < 0 || y >= tex_h) return; // talvez erro?
-
-    int idx= (x + y * tex_w) * 4;
-    pixels[idx] = r;
-    pixels[idx + 1] = g;
-    pixels[idx + 2] = b;
-    pixels[idx + 3] = a;
-}
-
-// renderiza o novo frame
-void App::renderFrame(){
-    init_texture();
-    for(int i = 0; i < tex_h; i++)
-        for(int j = 0; j < tex_w; j++)
-            set_pixel(i, j, 255, 0, 0);
-    upload_texture();
-}
-
-
-void App::run(){
-    bool done = false;
-
-
-    while (!done){
-        // Poll and handle events (inputs, window resize, etc.)
-        // You can read the io.WantCaptureMouse, io.WantCaptureKeyboard flags to tell if dear imgui wants to use your inputs.
-        // - When io.WantCaptureMouse is true, do not dispatch mouse input data to your main application, or clear/overwrite your copy of the mouse data.
-        // - When io.WantCaptureKeyboard is true, do not dispatch keyboard input data to your main application, or clear/overwrite your copy of the keyboard data.
-        // Generally you may always pass all inputs to dear imgui, and hide them from your application based on those two flags.
-        SDL_Event event;
-        while (SDL_PollEvent(&event))
-        {
-            ImGui_ImplSDL2_ProcessEvent(&event);
-            if (event.type == SDL_QUIT)
-                done = true;
-            if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_CLOSE && event.window.windowID == SDL_GetWindowID(window))
-                done = true;
-        }
-        if (SDL_GetWindowFlags(window) & SDL_WINDOW_MINIMIZED)
-        {
-            SDL_Delay(10);
-            continue;
-        }
-
-        // Start the Dear ImGui frame
+        // ImGui frame
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplSDL2_NewFrame();
         ImGui::NewFrame();
 
-        {
-            ImGui::BeginMainMenuBar();
-            if(ImGui::Button("Close")){
-                done = true;
-            }
-            ImGui::EndMainMenuBar();
-            ImGui::SetNextWindowSize({400, 400}, ImGuiCond_FirstUseEver);
-            ImGui::Begin("Config");
+        // UI primeiro (para capturar mudanças de estado nesta frame)
+        drawUI();
 
-            ImGui::End();
-
-            if(sceneDirty_){
-                renderFrame();
-                sceneDirty_ = false;
-            }
-
-            // fixa o tamanho da janela, está meio esquisito porém
-            ImGui::SetNextWindowSizeConstraints({tex_w, tex_h}, {tex_w, tex_h});
-            ImGui::Begin("Window");
-            ImGui::Image((ImTextureID)(intptr_t)tex_id, ImVec2((float)tex_w, (float)tex_h));
-            ImGui::End();
+        // Depois, se algo mudou, re-renderiza a cena
+        if (sceneDirty_) {
+            renderFrame();
+            sceneDirty_ = false;
         }
 
-        // Rendering
+        // Render ImGui
         ImGui::Render();
-        glViewport(0, 0, (int)io->DisplaySize.x, (int)io->DisplaySize.y);
-        glClearColor(clear_color.x * clear_color.w, clear_color.y * clear_color.w, clear_color.z * clear_color.w, clear_color.w);
+        int w, h;
+        SDL_GetWindowSize(window, &w, &h);
+        glViewport(0, 0, w, h);
+        glClearColor(clear_color.x, clear_color.y, clear_color.z, clear_color.w);
         glClear(GL_COLOR_BUFFER_BIT);
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
         SDL_GL_SwapWindow(window);
     }
+}
 
-    // Cleanup
+void App::shutdown() {
+    if (viewportTextureId_ != 0) {
+        GLuint tex = static_cast<GLuint>(viewportTextureId_);
+        glDeleteTextures(1, &tex);
+        viewportTextureId_ = 0;
+    }
+
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplSDL2_Shutdown();
     ImGui::DestroyContext();
 
-    SDL_GL_DeleteContext(gl_context);
-    SDL_DestroyWindow(window);
+    if (gl_context) { SDL_GL_DeleteContext(gl_context); gl_context = nullptr; }
+    if (window)     { SDL_DestroyWindow(window);         window     = nullptr; }
     SDL_Quit();
+}
+
+// =============================================================================
+// Eventos
+// =============================================================================
+void App::processEvents() {
+    SDL_Event event;
+    while (SDL_PollEvent(&event)) {
+        ImGui_ImplSDL2_ProcessEvent(&event);
+
+        if (event.type == SDL_QUIT) { running_ = false; break; }
+
+        if (event.type == SDL_WINDOWEVENT &&
+            event.window.event == SDL_WINDOWEVENT_CLOSE &&
+            event.window.windowID == SDL_GetWindowID(window)) {
+            running_ = false;
+            break;
+        }
+    }
+}
+
+// =============================================================================
+// Render
+// =============================================================================
+void App::renderFrame() {
+    renderer_.resize(renderSettings_.width, renderSettings_.height);
+    renderer_.render(scene_, camera_, renderSettings_);
+    uploadFramebufferToTexture();
+}
+
+void App::uploadFramebufferToTexture() {
+    const auto& fb = renderer_.getFramebufferRGBA();
+    const int w = renderer_.getWidth();
+    const int h = renderer_.getHeight();
+    if (fb.empty() || w <= 0 || h <= 0 || viewportTextureId_ == 0) return;
+
+    glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(viewportTextureId_));
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0,
+                 GL_RGBA, GL_UNSIGNED_BYTE, fb.data());
+    glBindTexture(GL_TEXTURE_2D, 0);
+}
+
+// =============================================================================
+// UI
+// =============================================================================
+void App::drawUI() {
+    drawViewportPanel();
+    drawCameraPanel();
+    drawLightsPanel();
+    drawPickInspectorPanel();
+}
+
+void App::drawViewportPanel() {
+    ImGui::Begin("Viewport");
+
+    const ImVec2 avail = ImGui::GetContentRegionAvail();
+    if (avail.x > 0 && avail.y > 0 && viewportTextureId_ != 0) {
+        const float aspect = static_cast<float>(renderer_.getWidth()) /
+                             static_cast<float>(renderer_.getHeight());
+
+        ImVec2 imgSize;
+        if (avail.x / avail.y > aspect) {
+            imgSize.y = avail.y;
+            imgSize.x = imgSize.y * aspect;
+        } else {
+            imgSize.x = avail.x;
+            imgSize.y = imgSize.x / aspect;
+        }
+
+        const ImVec2 cursor = ImGui::GetCursorScreenPos();
+        const ImVec2 offset((avail.x - imgSize.x) * 0.5f, (avail.y - imgSize.y) * 0.5f);
+        const ImVec2 imagePos(cursor.x + offset.x, cursor.y + offset.y);
+
+        ImGui::SetCursorScreenPos(imagePos);
+        ImGui::Image((ImTextureID)(intptr_t)viewportTextureId_, imgSize);
+
+        if (ImGui::IsItemHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+            const ImVec2 mouse = ImGui::GetIO().MousePos;
+            const float u = (mouse.x - imagePos.x) / imgSize.x;
+            const float v = (mouse.y - imagePos.y) / imgSize.y;
+            if (u >= 0.0f && u <= 1.0f && v >= 0.0f && v <= 1.0f) {
+                const int px = static_cast<int>(u * renderer_.getWidth());
+                const int py = static_cast<int>(v * renderer_.getHeight());
+                handleViewportClick(px, py);
+            }
+        }
+    } else {
+        ImGui::Text("Viewport indisponivel.");
+    }
+
+    ImGui::End();
+}
+
+void App::drawCameraPanel() {
+    ImGui::Begin("Camera & Render");
+
+    if (ImGui::CollapsingHeader("Render Settings", ImGuiTreeNodeFlags_DefaultOpen)) {
+        int w = renderSettings_.width;
+        int h = renderSettings_.height;
+        bool changed = false;
+        changed |= ImGui::DragInt("Width",  &w, 1, 100, 4096);
+        changed |= ImGui::DragInt("Height", &h, 1, 100, 4096);
+        if (changed) {
+            renderSettings_.width  = w;
+            renderSettings_.height = h;
+            sceneDirty_ = true;
+        }
+
+        bool shadows = renderSettings_.enableShadows;
+        if (ImGui::Checkbox("Enable Shadows", &shadows)) {
+            renderSettings_.enableShadows = shadows;
+            sceneDirty_ = true;
+        }
+
+        float eps = static_cast<float>(renderSettings_.shadowEpsilon);
+        if (ImGui::DragFloat("Shadow Epsilon", &eps, 0.0001f, 0.0f, 0.1f, "%.6f")) {
+            renderSettings_.shadowEpsilon = eps;
+            sceneDirty_ = true;
+        }
+
+        int threads = renderSettings_.numThreads;
+        if (ImGui::DragInt("Threads (0=auto)", &threads, 1, 0, 64)) {
+            renderSettings_.numThreads = threads;
+            sceneDirty_ = true;
+        }
+    }
+
+    if (ImGui::CollapsingHeader("Camera", ImGuiTreeNodeFlags_DefaultOpen)) {
+        // Eye
+        {
+            float e[3] = { (float)camera_.getEye().x, (float)camera_.getEye().y, (float)camera_.getEye().z };
+            if (ImGui::DragFloat3("Eye", e, 0.1f)) {
+                camera_.lookAt(Point3(e[0], e[1], e[2]), camera_.getAt(), camera_.getUp());
+                sceneDirty_ = true;
+            }
+        }
+        // At
+        {
+            float a[3] = { (float)camera_.getAt().x, (float)camera_.getAt().y, (float)camera_.getAt().z };
+            if (ImGui::DragFloat3("At", a, 0.1f)) {
+                camera_.lookAt(camera_.getEye(), Point3(a[0], a[1], a[2]), camera_.getUp());
+                sceneDirty_ = true;
+            }
+        }
+        // Up
+        {
+            float up[3] = { (float)camera_.getUp().x, (float)camera_.getUp().y, (float)camera_.getUp().z };
+            if (ImGui::DragFloat3("Up", up, 0.05f)) {
+                camera_.lookAt(camera_.getEye(), camera_.getAt(), Vec3(up[0], up[1], up[2]));
+                sceneDirty_ = true;
+            }
+        }
+
+        // Focal distance
+        {
+            float d = static_cast<float>(camera_.getFocalDistance());
+            if (ImGui::DragFloat("Focal Distance", &d, 0.05f, 0.01f, 100.0f)) {
+                camera_.setFocalDistance(d);
+                sceneDirty_ = true;
+            }
+        }
+
+        // Window
+        {
+            float xmin = (float)camera_.getXMin(), xmax = (float)camera_.getXMax();
+            float ymin = (float)camera_.getYMin(), ymax = (float)camera_.getYMax();
+            bool changed = false;
+            changed |= ImGui::DragFloat("X Min", &xmin, 0.05f);
+            changed |= ImGui::DragFloat("X Max", &xmax, 0.05f);
+            changed |= ImGui::DragFloat("Y Min", &ymin, 0.05f);
+            changed |= ImGui::DragFloat("Y Max", &ymax, 0.05f);
+            if (changed) {
+                camera_.setWindow(xmin, xmax, ymin, ymax);
+                sceneDirty_ = true;
+            }
+        }
+
+        // Zoom
+        if (ImGui::Button("Zoom In"))  { camera_.zoomIn();  sceneDirty_ = true; }
+        ImGui::SameLine();
+        if (ImGui::Button("Zoom Out")) { camera_.zoomOut(); sceneDirty_ = true; }
+
+        // Projection type
+        {
+            int proj = static_cast<int>(camera_.getProjectionType());
+            const char* names[] = { "Perspective", "Orthographic", "Oblique" };
+            if (ImGui::Combo("Projection", &proj, names, IM_ARRAYSIZE(names))) {
+                camera_.setProjectionType(static_cast<ProjectionType>(proj));
+                sceneDirty_ = true;
+            }
+        }
+
+        // Oblique params
+        if (camera_.getProjectionType() == ProjectionType::Oblique) {
+            float f = (float)camera_.getObliqueFactor();
+            float a = (float)camera_.getObliqueAngleDeg();
+            bool changed = false;
+            changed |= ImGui::SliderFloat("Oblique Factor", &f, 0.0f, 1.0f);
+            changed |= ImGui::SliderFloat("Oblique Angle",  &a, 0.0f, 90.0f);
+            if (changed) {
+                camera_.setObliqueParams(f, a);
+                sceneDirty_ = true;
+            }
+        }
+    }
+
+    if (ImGui::CollapsingHeader("Presets")) {
+        const char* names[] = {
+            "Overview", "1-Point", "2-Point", "3-Point",
+            "Orthographic", "Oblique", "Close-up Ball"
+        };
+        for (int i = 0; i < 7; ++i) {
+            if (ImGui::Button(names[i])) {
+                DiscoSceneBuilder::applyCameraPreset(camera_, static_cast<CameraPreset>(i));
+                sceneDirty_ = true;
+            }
+            if ((i % 2) == 0) ImGui::SameLine();
+        }
+    }
+
+    ImGui::End();
+}
+
+void App::drawLightsPanel() {
+    ImGui::Begin("Lights");
+
+    auto& lights = scene_.getLights();
+    for (size_t i = 0; i < lights.size(); ++i) {
+        auto& light = lights[i];
+        ImGui::PushID(static_cast<int>(i));
+
+        bool enabled = light.enabled;
+        if (ImGui::Checkbox(light.name.c_str(), &enabled)) {
+            light.enabled = enabled;
+            sceneDirty_ = true;
+        }
+
+        if (ImGui::TreeNode("Settings")) {
+            // Intensidade
+            float col[3] = { (float)light.intensity.x, (float)light.intensity.y, (float)light.intensity.z };
+            if (ImGui::ColorEdit3("Intensity", col)) {
+                light.intensity = Color(col[0], col[1], col[2]);
+                sceneDirty_ = true;
+            }
+
+            // Posição (Point/Spot)
+            if (light.type == LightType::Point || light.type == LightType::Spot) {
+                float p[3] = { (float)light.position.x, (float)light.position.y, (float)light.position.z };
+                if (ImGui::DragFloat3("Position", p, 0.1f)) {
+                    light.position = Point3(p[0], p[1], p[2]);
+                    sceneDirty_ = true;
+                }
+            }
+
+            // Direção (Spot/Directional)
+            if (light.type == LightType::Spot || light.type == LightType::Directional) {
+                float d[3] = { (float)light.direction.x, (float)light.direction.y, (float)light.direction.z };
+                if (ImGui::DragFloat3("Direction", d, 0.05f)) {
+                    Vec3 n(d[0], d[1], d[2]);
+                    if (n.lengthSquared() > 1e-12) light.direction = n.normalized();
+                    sceneDirty_ = true;
+                }
+            }
+
+            // Parâmetros de Spot
+            if (light.type == LightType::Spot) {
+                float inner = (float)light.innerAngleDeg;
+                float outer = (float)light.outerAngleDeg;
+                float expo  = (float)light.spotExponent;
+                bool changed = false;
+                changed |= ImGui::SliderFloat("Inner Angle",   &inner, 0.0f, 90.0f);
+                changed |= ImGui::SliderFloat("Outer Angle",   &outer, 0.0f, 90.0f);
+                changed |= ImGui::SliderFloat("Spot Exponent", &expo,  0.0f, 32.0f);
+                if (changed) {
+                    light.innerAngleDeg = inner;
+                    light.outerAngleDeg = outer;
+                    light.spotExponent  = expo;
+                    sceneDirty_ = true;
+                }
+            }
+
+            // Atenuação (Point/Spot)
+            if (light.type == LightType::Point || light.type == LightType::Spot) {
+                float c = (float)light.attConstant;
+                float l = (float)light.attLinear;
+                float q = (float)light.attQuadratic;
+                bool changed = false;
+                changed |= ImGui::DragFloat("Att Constant",  &c, 0.01f, 0.0f, 10.0f);
+                changed |= ImGui::DragFloat("Att Linear",    &l, 0.01f, 0.0f, 10.0f);
+                changed |= ImGui::DragFloat("Att Quadratic", &q, 0.01f, 0.0f, 10.0f);
+                if (changed) {
+                    light.attConstant  = c;
+                    light.attLinear    = l;
+                    light.attQuadratic = q;
+                    sceneDirty_ = true;
+                }
+            }
+
+            ImGui::TreePop();
+        }
+
+        ImGui::PopID();
+    }
+
+    ImGui::End();
+}
+
+void App::drawPickInspectorPanel() {
+    ImGui::Begin("Pick Inspector");
+
+    if (!lastPick_.hit()) {
+        ImGui::Text("Clique no viewport para selecionar um objeto.");
+        ImGui::End();
+        return;
+    }
+
+    Object* obj = lastPick_.object;
+    ImGui::Text("Object: %s", obj->getName().c_str());
+    ImGui::Text("Type ID: %d", static_cast<int>(obj->getType()));
+    ImGui::Text("t = %.4f", lastPick_.t);
+    ImGui::Text("Point: (%.3f, %.3f, %.3f)",
+                lastPick_.point.x, lastPick_.point.y, lastPick_.point.z);
+    ImGui::Text("Normal: (%.3f, %.3f, %.3f)",
+                lastPick_.normal.x, lastPick_.normal.y, lastPick_.normal.z);
+    ImGui::Text("UV: (%.3f, %.3f)", lastPick_.uv.u, lastPick_.uv.v);
+    ImGui::Text("Front Face: %s", lastPick_.frontFace ? "yes" : "no");
+
+    ImGui::Separator();
+    ImGui::Text("Transform");
+
+    static float step = 0.1f;
+    ImGui::DragFloat("Step", &step, 0.01f, 0.001f, 5.0f);
+
+    if (ImGui::Button("+X")) { obj->applyTransform(Mat4::translation( step, 0, 0)); sceneDirty_ = true; }
+    ImGui::SameLine();
+    if (ImGui::Button("-X")) { obj->applyTransform(Mat4::translation(-step, 0, 0)); sceneDirty_ = true; }
+    ImGui::SameLine();
+    if (ImGui::Button("+Y")) { obj->applyTransform(Mat4::translation(0,  step, 0)); sceneDirty_ = true; }
+    ImGui::SameLine();
+    if (ImGui::Button("-Y")) { obj->applyTransform(Mat4::translation(0, -step, 0)); sceneDirty_ = true; }
+    ImGui::SameLine();
+    if (ImGui::Button("+Z")) { obj->applyTransform(Mat4::translation(0, 0,  step)); sceneDirty_ = true; }
+    ImGui::SameLine();
+    if (ImGui::Button("-Z")) { obj->applyTransform(Mat4::translation(0, 0, -step)); sceneDirty_ = true; }
+
+    if (ImGui::Button("Rotate +Y 15deg")) { obj->applyTransform(Mat4::rotationY( 0.2618)); sceneDirty_ = true; }
+    ImGui::SameLine();
+    if (ImGui::Button("Rotate -Y 15deg")) { obj->applyTransform(Mat4::rotationY(-0.2618)); sceneDirty_ = true; }
+
+    if (auto mat = obj->getMaterial()) {
+        ImGui::Separator();
+        ImGui::Text("Material: %s", mat->name.c_str());
+
+        float kd[3] = { (float)mat->kd.x, (float)mat->kd.y, (float)mat->kd.z };
+        if (ImGui::ColorEdit3("Diffuse", kd)) {
+            mat->kd = Color(kd[0], kd[1], kd[2]);
+            sceneDirty_ = true;
+        }
+        float ks[3] = { (float)mat->ks.x, (float)mat->ks.y, (float)mat->ks.z };
+        if (ImGui::ColorEdit3("Specular", ks)) {
+            mat->ks = Color(ks[0], ks[1], ks[2]);
+            sceneDirty_ = true;
+        }
+        float shine = (float)mat->shininess;
+        if (ImGui::DragFloat("Shininess", &shine, 1.0f, 1.0f, 2000.0f)) {
+            mat->shininess = shine;
+            sceneDirty_ = true;
+        }
+    }
+
+    ImGui::End();
+}
+
+// =============================================================================
+// Pick
+// =============================================================================
+void App::handleViewportClick(int pixelX, int pixelY) {
+    lastPick_ = renderer_.pick(scene_, camera_, pixelX, pixelY);
+
+    // Se o seu Renderer usar highlightedObject para desenhar uma borda:
+    // renderSettings_.highlightedObject = lastPick_.hit() ? lastPick_.object : nullptr;
+    // sceneDirty_ = true;
 }
