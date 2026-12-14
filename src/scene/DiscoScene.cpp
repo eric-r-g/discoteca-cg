@@ -503,10 +503,10 @@ void DiscoSceneBuilder::addLights(Scene& scene) {
     scene.addLight(Light::createAmbient("AmbientMain", Color{0.15, 0.10, 0.20}));
 
     const struct { const char* name; Point3 pos; Color col; } pts[] = {
-        {"RedPoint",    { 5.0, 4.5,  5.0}, {1.0, 0.10, 0.10}},
-        {"GreenPoint",  {17.0, 4.5,  5.0}, {0.10, 1.00, 0.10}},
-        {"BluePoint",   { 5.0, 4.5, 17.0}, {0.10, 0.10, 1.00}},
-        {"MagentaPoint",{17.0, 4.5, 17.0}, {1.00, 0.10, 1.00}},
+        {"RedPoint",    { 5.0, 4.5,  5.0}, {1.0, 0.00, 0.00}},
+        {"GreenPoint",  {17.0, 4.5,  5.0}, {0.00, 1.00, 0.00}},
+        {"BluePoint",   { 5.0, 4.5, 17.0}, {0.00, 0.00, 1.00}},
+        {"MagentaPoint",{17.0, 4.5, 17.0}, {1.00, 0.00, 1.00}},
     };
     for (const auto& p : pts) {
         Light l = Light::createPoint(p.name, p.pos, p.col);
