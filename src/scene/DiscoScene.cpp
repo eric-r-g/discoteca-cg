@@ -95,45 +95,35 @@ void DiscoSceneBuilder::applyCameraPreset(Camera& camera, CameraPreset preset) {
     switch (preset) {
         case CameraPreset::Overview:
             camera.setProjectionType(ProjectionType::Perspective);
-            camera.lookAt(Point3{11.0, 6.0, 20.0},
-                          Point3{11.0, 3.5, 10.0}, Vec3{0.0, 1.0, 0.0});
+            camera.lookAt(Point3{11.0, 5.5, 19.2},
+                        Point3{11.0, 2.5, 10.0}, Vec3{0.0, 1.0, 0.0});
             break;
 
         case CameraPreset::OnePointPerspective:
-            // Eixo óptico paralelo a Z → 1 ponto de fuga
             camera.setProjectionType(ProjectionType::Perspective);
-            camera.lookAt(Point3{11.0, 4.0, 19.5},
-                          Point3{11.0, 4.0, 10.0}, Vec3{0.0, 1.0, 0.0});
+            camera.lookAt(Point3{11.0, 2.5, 19.2},
+                        Point3{11.0, 2.5, 10.0}, Vec3{0.0, 1.0, 0.0});
             break;
 
         case CameraPreset::TwoPointPerspective:
-            // Rotação em Y, sem inclinação em X → 2 pontos de fuga
             camera.setProjectionType(ProjectionType::Perspective);
-            camera.lookAt(Point3{2.5, 4.0, 18.5},
-                          Point3{11.0, 4.0, 9.0}, Vec3{0.0, 1.0, 0.0});
-            break;
-
-        case CameraPreset::ThreePointPerspective:
-            // Câmera elevada + inclinada → 3 pontos de fuga.
-            // y = 6.5 mantém a câmera abaixo do teto (y = 7.5).
-            camera.setProjectionType(ProjectionType::Perspective);
-            camera.lookAt(Point3{2.5, 6.5, 18.5},
-                          Point3{11.0, 2.5, 9.0}, Vec3{0.0, 1.0, 0.0});
+            camera.lookAt(Point3{3.5, 2.5, 18.0},
+                        Point3{11.0, 2.5, 9.5}, Vec3{0.0, 1.0, 0.0});
             break;
 
         case CameraPreset::OrthographicView:
             camera.setProjectionType(ProjectionType::Orthographic);
-            camera.setWindow(-11.0, 11.0, -5.5, 5.5);
-            camera.lookAt(Point3{11.0, 4.5, 20.0},
-                          Point3{11.0, 4.5, 10.0}, Vec3{0.0, 1.0, 0.0});
+            camera.setWindow(-9.5, 9.5, -9.5, 9.5);
+            camera.lookAt(Point3{11.0, 3.8, 19.5},
+                        Point3{11.0, 3.8, 10.0}, Vec3{0.0, 1.0, 0.0});
             break;
 
         case CameraPreset::ObliqueView:
             camera.setProjectionType(ProjectionType::Oblique);
-            camera.setObliqueParams(0.5, 45.0);   // Cabinet
-            camera.setWindow(-11.0, 11.0, -5.5, 5.5);
-            camera.lookAt(Point3{11.0, 4.5, 20.0},
-                          Point3{11.0, 4.5, 10.0}, Vec3{0.0, 1.0, 0.0});
+            camera.setObliqueParams(0.5, 45.0);
+            camera.setWindow(-9.5, 9.5, -9.5, 9.5);
+            camera.lookAt(Point3{11.0, 3.8, 19.5},
+                        Point3{11.0, 3.8, 10.0}, Vec3{0.0, 1.0, 0.0});
             break;
 
         case CameraPreset::CloseUpDiscoBall:
