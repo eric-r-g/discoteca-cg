@@ -527,9 +527,11 @@ void DiscoSceneBuilder::addLights(Scene& scene) {
     }
 
     {
+        Point3 from{11.0, 7.0, 12.0};
+        Point3 target{8.5, 0.2, 10.5}; // Dancer1
         Light spot = Light::createSpot("DanceSpot",
-            Point3{11.0, 7.4, 10.0}, Vec3{0.0, -1.0, 0.0},
-            Color{1.0, 1.0, 1.0}, 20.0, 50.0);
+            from, target - from,
+            Color{1.0, 1.0, 0.8}, 15.0, 30.0);
         spot.attConstant  = 0.2;
         spot.attLinear    = 0.10;
         spot.attQuadratic = 0.01;
