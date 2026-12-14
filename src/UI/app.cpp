@@ -94,12 +94,6 @@ void App::run() {
         // UI primeiro (para capturar mudanças de estado nesta frame)
         drawUI();
 
-        // Depois, se algo mudou, re-renderiza a cena
-        if (sceneDirty_) {
-            renderFrame();
-            sceneDirty_ = false;
-        }
-
         // Render ImGui
         ImGui::Render();
         int w, h;
@@ -221,6 +215,12 @@ void App::drawViewportPanel() {
 
 void App::drawCameraPanel() {
     ImGui::Begin("Camera & Render");
+    
+    // Se algo mudou, cria botão para re-renderizar a cena
+    if (sceneDirty_ && ImGui::Button("Render image")) {
+        renderFrame();
+        sceneDirty_ = false;
+    }
 
     if (ImGui::CollapsingHeader("Render Settings", ImGuiTreeNodeFlags_DefaultOpen)) {
         int w = renderSettings_.width;
