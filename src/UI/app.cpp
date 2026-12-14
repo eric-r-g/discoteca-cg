@@ -215,11 +215,24 @@ void App::drawViewportPanel() {
 
 void App::drawCameraPanel() {
     ImGui::Begin("Camera & Render");
+
+    if (!sceneDirty_) {
+        const ImVec4 sceneDirtyColor = ImVec4(0.60f, 0.60f, 0.60f, 1.0f);
+        ImGui::PushStyleColor(ImGuiCol_Button,        sceneDirtyColor);
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, sceneDirtyColor);
+        ImGui::PushStyleColor(ImGuiCol_ButtonActive,  sceneDirtyColor);
+    }
+
+    bool bRenderFrame = ImGui::Button("Render image");
     
-    // Se algo mudou, cria botão para re-renderizar a cena
-    if (sceneDirty_ && ImGui::Button("Render image")) {
+    if (!sceneDirty_) {
+        ImGui::PopStyleColor(3);
+    }
+
+    if (sceneDirty_ && bRenderFrame) {
         renderFrame();
         sceneDirty_ = false;
+        bRenderFrame = false;
     }
 
     if (ImGui::CollapsingHeader("Render Settings", ImGuiTreeNodeFlags_DefaultOpen)) {
