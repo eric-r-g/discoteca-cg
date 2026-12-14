@@ -16,6 +16,8 @@
 #include <string>
 #include <vector>
 
+#include <iostream>
+
 namespace {
 constexpr double kPi = 3.14159265358979323846;
 
@@ -213,35 +215,102 @@ void DiscoSceneBuilder::addRoomAndDanceFloor(Scene& scene,
 // ============================================================================
 // addDiscoBall
 // ============================================================================
+// Textura procedural de bola de espelhos: grade de "tiles" com brilho
+// e cor ligeiramente variáveis por célula, e rejunte escuro entre elas.
+Texture createDiscoBallProcedural(int width = 512, int height = 256,
+                                  int cols = 16, int rows = 8) {
+    Texture tex;
+    tex.width    = width;
+    tex.height   = height;
+    tex.channels = 3;
+    tex.pixels.resize(static_cast<std::size_t>(width) * height * 3);
+
+    auto hash = [](uint32_t x, uint32_t y) -> uint32_t {
+        uint32_t h = x * 73856093u ^ y * 19349663u;
+        h ^= h >> 13;
+        h *= 0x5bd1e995u;
+        h ^= h >> 15;
+        return h;
+    };
+
+    const int groutX = std::max(1, (width  / cols) / 10);
+    const int groutY = std::max(1, (height / rows) / 10);
+
+    for (int y = 0; y < height; ++y) {
+        const int row    = (y * rows) / height;
+        const int localY = (y * rows) % height;
+
+        for (int x = 0; x < width; ++x) {
+            const int col    = (x * cols) / width;
+            const int localX = (x * cols) % width;
+
+            const uint32_t h = hash(static_cast<uint32_t>(col),
+                                    static_cast<uint32_t>(row));
+            const double base = 0.55 + ((h & 0xFF) / 255.0) * 0.45;
+
+            double r = base * (0.85 + ((h >>  8) & 0xFF) / 255.0 * 0.15);
+            double g = base * (0.85 + ((h >> 16) & 0xFF) / 255.0 * 0.15);
+            double b = base * (0.85 + ((h >> 24) & 0xFF) / 255.0 * 0.15);
+
+            if (localX < groutX || localY < groutY) {
+                r = g = b = 0.15;   // rejunte escuro
+            }
+
+            const std::size_t idx = (static_cast<std::size_t>(y) * width + x) * 3;
+            tex.pixels[idx + 0] = static_cast<uint8_t>(std::lround(std::clamp(r, 0.0, 1.0) * 255.0));
+            tex.pixels[idx + 1] = static_cast<uint8_t>(std::lround(std::clamp(g, 0.0, 1.0) * 255.0));
+            tex.pixels[idx + 2] = static_cast<uint8_t>(std::lround(std::clamp(b, 0.0, 1.0) * 255.0));
+        }
+    }
+    return tex;
+}
+
 void DiscoSceneBuilder::addDiscoBall(Scene& scene) {
     const Point3 center{11.0, 6.8, 10.0};
     constexpr double radius = 0.5;
     constexpr double ceilY  = 7.5;
 
-    auto ballMat = makeMaterial("DiscoBall",
-        Color{0.02, 0.02, 0.02}, Color{0.10, 0.10, 0.10},
-        Color{1.00, 1.00, 1.00}, 800.0);
+    // --- Material da bola com textura ---
+    // ks = 1.0 e shininess = 800 continuam: a textura dá o padrão dos
+    // espelhinhos (difuso), o especular dá os brilhos coloridos das luzes.
+    auto ballMat = std::make_shared<Material>();
+    ballMat->name      = "DiscoBall";
+    ballMat->ka        = Color{0.02, 0.02, 0.02};
+    ballMat->kd        = Color{0.90, 0.90, 0.90};
+    ballMat->ks        = Color{1.00, 1.00, 1.00};
+    ballMat->shininess = 800.0;
+
+    auto ballTex = std::make_shared<Texture>();
+    // TODO: Padronizar onde os caminhos das texturas são definidos
+    static const char* const kBallTexPath = "assets/textures/globo_danca.png";
+    if (!ballTex->loadFromFile(kBallTexPath)) {
+        *ballTex = createDiscoBallProcedural(512, 256, 16, 8);
+    }
+    ballMat->diffuseTexture = ballTex;
+    ballMat->uvScaleU = 1.0;
+    ballMat->uvScaleV = 1.0;
+
     auto cableMat = makeMaterial("Cable",
         Color{0.02, 0.02, 0.02}, Color{0.08, 0.08, 0.08},
         Color{0.30, 0.30, 0.30}, 32.0);
 
-    // Bola
+    // Bola (agora com textura)
     {
         auto ball = std::make_shared<Sphere>("DiscoBall", radius, ballMat);
         ball->setTransform(Mat4::translation(center.x, center.y, center.z));
         scene.addObject(ball);
     }
 
-    // Cabo (do topo da bola até o teto)
+    // Cabo
     {
-        const double cableBase = center.y + radius;        // 7.3
-        const double cableLen  = ceilY - cableBase;        // 0.2
+        const double cableBase = center.y + radius;
+        const double cableLen  = ceilY - cableBase;
         auto cable = std::make_shared<Cylinder>("Cable", 0.015, cableLen, cableMat);
         cable->setTransform(Mat4::translation(center.x, cableBase, center.z));
         scene.addObject(cable);
     }
 
-    // Canopy (cone canônico invertido em X, base no teto, ápice para baixo)
+    // Canopy (cone canônico invertido)
     {
         auto canopy = std::make_shared<Cone>("Canopy", 0.18, 0.10, cableMat);
         canopy->setTransform(Mat4::translation(center.x, ceilY, center.z) *
