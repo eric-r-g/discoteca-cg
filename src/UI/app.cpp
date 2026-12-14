@@ -83,8 +83,6 @@ bool App::init() {
 }
 
 void App::run() {
-    std::cout << "teste 1" << std::endl;
-    
     while (running_) {
         processEvents();
 
