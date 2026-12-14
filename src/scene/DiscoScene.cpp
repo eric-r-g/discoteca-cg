@@ -71,9 +71,9 @@ void DiscoSceneBuilder::build(Scene& scene, const std::string& floorTexturePath)
     addDiscoBall(scene);
 
     // Dançarinos sobre a pista (piso em y = 0.2)
-    addRobloxDancer(scene, "Dancer1", Point3{8.5,  0.2, 10.5},  0.35, 2.2,
+    addDancer(scene, "Dancer1", Point3{8.5,  0.2, 10.5},  0.35, 2.2,
                     Color{0.95, 0.20, 0.45}, Color{0.15, 0.25, 0.75});
-    addRobloxDancer(scene, "Dancer2", Point3{13.5, 0.2, 9.5},  -0.45, 1.8,
+    addDancer(scene, "Dancer2", Point3{13.5, 0.2, 9.5},  -0.45, 1.8,
                     Color{0.15, 0.85, 0.75}, Color{0.20, 0.15, 0.35});
 
     // Mesas futuristas nas laterais
@@ -310,9 +310,9 @@ void DiscoSceneBuilder::addDiscoBall(Scene& scene) {
 }
 
 // ============================================================================
-// addRobloxDancer
+// addDancer
 // ============================================================================
-void DiscoSceneBuilder::addRobloxDancer(Scene& scene, const std::string& namePrefix,
+void DiscoSceneBuilder::addDancer(Scene& scene, const std::string& namePrefix,
                                         const Point3& basePos, double yawRad,
                                         double armRaiseRad, const Color& shirtColor,
                                         const Color& pantsColor) {

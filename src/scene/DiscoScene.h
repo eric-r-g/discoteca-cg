@@ -26,7 +26,7 @@ public:
 private:
     static void addRoomAndDanceFloor(Scene& scene, const std::string& floorTexturePath);
     static void addDiscoBall(Scene& scene);
-    static void addRobloxDancer(Scene& scene, const std::string& namePrefix,
+    static void addDancer(Scene& scene, const std::string& namePrefix,
                                 const Point3& basePos, double yawRad,
                                 double armRaiseRad, const Color& shirtColor,
                                 const Color& pantsColor);
