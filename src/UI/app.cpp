@@ -83,6 +83,8 @@ bool App::init() {
 }
 
 void App::run() {
+    std::cout << "teste 1" << std::endl;
+
     while (running_) {
         processEvents();
 
@@ -442,6 +444,8 @@ void App::drawPickInspectorPanel() {
         return;
     }
 
+    constexpr double kDegToRad = 3.14159265358979323846 / 180.0;
+
     Object* obj = lastPick_.object;
     ImGui::Text("Object: %s", obj->getName().c_str());
     ImGui::Text("Type ID: %d", static_cast<int>(obj->getType()));
@@ -453,8 +457,9 @@ void App::drawPickInspectorPanel() {
     ImGui::Text("UV: (%.3f, %.3f)", lastPick_.uv.u, lastPick_.uv.v);
     ImGui::Text("Front Face: %s", lastPick_.frontFace ? "yes" : "no");
 
+    // --- Translação ---
     ImGui::Separator();
-    ImGui::Text("Transform");
+    ImGui::Text("Translation");
 
     static float step = 0.1f;
     ImGui::DragFloat("Step", &step, 0.01f, 0.001f, 5.0f);
@@ -471,10 +476,125 @@ void App::drawPickInspectorPanel() {
     ImGui::SameLine();
     if (ImGui::Button("-Z")) { obj->applyTransform(Mat4::translation(0, 0, -step)); sceneDirty_ = true; }
 
-    if (ImGui::Button("Rotate +Y 15deg")) { obj->applyTransform(Mat4::rotationY( 0.2618)); sceneDirty_ = true; }
-    ImGui::SameLine();
-    if (ImGui::Button("Rotate -Y 15deg")) { obj->applyTransform(Mat4::rotationY(-0.2618)); sceneDirty_ = true; }
+    // --- Rotação nos eixos X, Y, Z ---
+    ImGui::Separator();
+    ImGui::Text("Rotation (Axes)");
 
+    static float angleDeg = 15.0f;
+    ImGui::DragFloat("Angle (deg)", &angleDeg, 1.0f, 0.1f, 180.0f);
+    const double rad = static_cast<double>(angleDeg) * kDegToRad;
+
+    if (ImGui::Button("Rot +X")) { obj->applyTransform(Mat4::rotationX( rad)); sceneDirty_ = true; }
+    ImGui::SameLine();
+    if (ImGui::Button("Rot -X")) { obj->applyTransform(Mat4::rotationX(-rad)); sceneDirty_ = true; }
+    ImGui::SameLine();
+    if (ImGui::Button("Rot +Y")) { obj->applyTransform(Mat4::rotationY( rad)); sceneDirty_ = true; }
+    ImGui::SameLine();
+    if (ImGui::Button("Rot -Y")) { obj->applyTransform(Mat4::rotationY(-rad)); sceneDirty_ = true; }
+    ImGui::SameLine();
+    if (ImGui::Button("Rot +Z")) { obj->applyTransform(Mat4::rotationZ( rad)); sceneDirty_ = true; }
+    ImGui::SameLine();
+    if (ImGui::Button("Rot -Z")) { obj->applyTransform(Mat4::rotationZ(-rad)); sceneDirty_ = true; }
+
+    // --- Rotação em Eixo Arbitrário ---
+    if (ImGui::TreeNode("Arbitrary Axis Rotation")) {
+        static float axisPoint[3] = { 0.0f, 0.0f, 0.0f };
+        static float axisDir[3]   = { 0.0f, 1.0f, 0.0f };
+
+        ImGui::DragFloat3("Axis Point", axisPoint, 0.1f);
+        if (ImGui::Button("Use Pick Point##Axis")) {
+            axisPoint[0] = static_cast<float>(lastPick_.point.x);
+            axisPoint[1] = static_cast<float>(lastPick_.point.y);
+            axisPoint[2] = static_cast<float>(lastPick_.point.z);
+        }
+        ImGui::DragFloat3("Axis Dir", axisDir, 0.05f);
+
+        Vec3 dir(axisDir[0], axisDir[1], axisDir[2]);
+        Point3 pt(axisPoint[0], axisPoint[1], axisPoint[2]);
+
+        if (ImGui::Button("Rotate +Axis")) {
+            if (dir.lengthSquared() > 1e-12) {
+                obj->applyTransform(Mat4::rotationArbitraryAxis(pt, dir, rad));
+                sceneDirty_ = true;
+            }
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Rotate -Axis")) {
+            if (dir.lengthSquared() > 1e-12) {
+                obj->applyTransform(Mat4::rotationArbitraryAxis(pt, dir, -rad));
+                sceneDirty_ = true;
+            }
+        }
+
+        ImGui::TreePop();
+    }
+
+    // --- Shear (Cisalhamento) ---
+    if (ImGui::TreeNode("Shear")) {
+        static float shXY = 0.0f, shXZ = 0.0f;
+        static float shYX = 0.0f, shYZ = 0.0f;
+        static float shZX = 0.0f, shZY = 0.0f;
+
+        ImGui::DragFloat("XY", &shXY, 0.05f, -5.0f, 5.0f);
+        ImGui::DragFloat("XZ", &shXZ, 0.05f, -5.0f, 5.0f);
+        ImGui::DragFloat("YX", &shYX, 0.05f, -5.0f, 5.0f);
+        ImGui::DragFloat("YZ", &shYZ, 0.05f, -5.0f, 5.0f);
+        ImGui::DragFloat("ZX", &shZX, 0.05f, -5.0f, 5.0f);
+        ImGui::DragFloat("ZY", &shZY, 0.05f, -5.0f, 5.0f);
+
+        if (ImGui::Button("Apply Shear")) {
+            obj->applyTransform(Mat4::shear(shXY, shXZ, shYX, shYZ, shZX, shZY));
+            sceneDirty_ = true;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Reset Shear")) {
+            shXY = shXZ = shYX = shYZ = shZX = shZY = 0.0f;
+        }
+
+        ImGui::TreePop();
+    }
+
+    // --- Espelho (Reflexão em Plano Arbitrário) ---
+    if (ImGui::TreeNode("Mirror (Reflection)")) {
+        static float planePoint[3]  = { 0.0f, 0.0f, 0.0f };
+        static float planeNormal[3] = { 1.0f, 0.0f, 0.0f };
+
+        if (ImGui::Button("Plane YZ (X=0)")) {
+            planePoint[0] = planePoint[1] = planePoint[2] = 0.0f;
+            planeNormal[0] = 1.0f; planeNormal[1] = 0.0f; planeNormal[2] = 0.0f;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Plane XZ (Y=0)")) {
+            planePoint[0] = planePoint[1] = planePoint[2] = 0.0f;
+            planeNormal[0] = 0.0f; planeNormal[1] = 1.0f; planeNormal[2] = 0.0f;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Plane XY (Z=0)")) {
+            planePoint[0] = planePoint[1] = planePoint[2] = 0.0f;
+            planeNormal[0] = 0.0f; planeNormal[1] = 0.0f; planeNormal[2] = 1.0f;
+        }
+
+        ImGui::DragFloat3("Plane Point", planePoint, 0.1f);
+        if (ImGui::Button("Use Pick Point##Mirror")) {
+            planePoint[0] = static_cast<float>(lastPick_.point.x);
+            planePoint[1] = static_cast<float>(lastPick_.point.y);
+            planePoint[2] = static_cast<float>(lastPick_.point.z);
+        }
+        ImGui::DragFloat3("Plane Normal", planeNormal, 0.05f);
+
+        if (ImGui::Button("Apply Mirror")) {
+            Vec3 normal(planeNormal[0], planeNormal[1], planeNormal[2]);
+            if (normal.lengthSquared() > 1e-12) {
+                Point3 pt(planePoint[0], planePoint[1], planePoint[2]);
+                obj->applyTransform(Mat4::mirrorArbitraryPlane(pt, normal));
+                sceneDirty_ = true;
+            }
+        }
+
+        ImGui::TreePop();
+    }
+
+    // --- Material ---
     if (auto mat = obj->getMaterial()) {
         ImGui::Separator();
         ImGui::Text("Material: %s", mat->name.c_str());
