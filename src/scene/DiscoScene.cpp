@@ -110,6 +110,12 @@ void DiscoSceneBuilder::applyCameraPreset(Camera& camera, CameraPreset preset) {
             camera.lookAt(Point3{3.5, 2.5, 18.0},
                         Point3{11.0, 2.5, 9.5}, Vec3{0.0, 1.0, 0.0});
             break;
+        
+        case CameraPreset::ThreePointPerspective:
+            camera.setProjectionType(ProjectionType::Perspective);
+            camera.lookAt(Point3{3.5, 6.5, 18.0},
+                        Point3{11.0, 2.5, 9.5}, Vec3{0.0, 1.0, 0.0});
+            break;
 
         case CameraPreset::OrthographicView:
             camera.setProjectionType(ProjectionType::Orthographic);
