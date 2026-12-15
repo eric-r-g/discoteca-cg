@@ -184,6 +184,7 @@ void DiscoSceneBuilder::addRoomAndDanceFloor(Scene& scene,
         auto ceil = Mesh::createPlaneXZ("Ceiling", roomW, roomD, ceilMat);
         ceil->setTransform(Mat4::translation(cx, yCeil, cz) *
                            Mat4::rotationX(kPi));
+        ceil->setCastsShadow(false); // Necessário para que a luz FillDir não seja bloqueada
         scene.addObject(ceil);
     }
 
