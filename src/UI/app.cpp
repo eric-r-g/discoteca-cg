@@ -540,6 +540,28 @@ void App::drawPickInspectorPanel() {
         ImGui::TreePop();
     }
 
+    ImGui::Separator();
+    ImGui::Text("Scale");
+
+    static float scaleFactors[3] = { 1.0f, 1.0f, 1.0f };
+    static float uniformScale = 1.0f;
+
+    ImGui::DragFloat3("Scale XYZ", scaleFactors, 0.05f, 0.01f, 10.0f);
+    if (ImGui::Button("Apply Scale")) {
+        obj->applyTransform(Mat4::scale(scaleFactors[0], scaleFactors[1], scaleFactors[2]));
+        sceneDirty_ = true;
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Reset Scale Input")) {
+        scaleFactors[0] = scaleFactors[1] = scaleFactors[2] = 1.0f;
+    }
+
+    ImGui::DragFloat("Uniform", &uniformScale, 0.05f, 0.01f, 10.0f);
+    if (ImGui::Button("Apply Uniform")) {
+        obj->applyTransform(Mat4::scale(uniformScale, uniformScale, uniformScale));
+        sceneDirty_ = true;
+    }
+
     // --- Shear (Cisalhamento) ---
     if (ImGui::TreeNode("Shear")) {
         static float shXY = 0.0f, shXZ = 0.0f;
